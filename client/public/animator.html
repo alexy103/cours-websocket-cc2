@@ -21,6 +21,8 @@
 			<button type="submit">Ouvrir le sondage</button>
 		</form>
 		<p id="message"></p>
+
+		<div id="polls"></div>
 	</body>
 
 	<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
@@ -50,6 +52,23 @@
 
 			adminSocket.on('room:list', (rooms) => {
 				$('#room').html(rooms.map((room) => `<option>${room}</option>`).join(''));
+			});
+
+			adminSocket.on('poll:new', (poll) => {
+				$('#polls').append(
+					`<div id="poll-${poll.id}">
+						<h3>${poll.room} : ${poll.question}</h3>
+						<ul class="results">${poll.choices.map((choice) => `<li>${choice} : 0</li>`).join('')}</ul>
+					</div>`,
+				);
+			});
+
+			adminSocket.on('poll:results', ({ pollId, results }) => {
+				$(`#poll-${pollId} .results`).html(
+					Object.entries(results)
+						.map(([choice, n]) => `<li>${choice} : ${n}</li>`)
+						.join(''),
+				);
 			});
 		});
 

@@ -16,6 +16,18 @@ const participants = new Map<string, Participant>();
 const polls: Poll[] = [];
 const votes: Vote[] = [];
 
+function getResults(poll: Poll) {
+	const results: Record<string, number> = {};
+	for (const choice of poll.choices) {
+		let count = 0;
+		for (const vote of votes) {
+			if (vote.pollId === poll.id && vote.choice === choice) count++;
+		}
+		results[choice] = count;
+	}
+	return results;
+}
+
 function sendMembers(room: string) {
 	const members: string[] = [];
 	for (const [_, participant] of participants) {
@@ -62,7 +74,10 @@ io.on('connection', (socket) => {
 		sendMembers(room);
 
 		for (const poll of polls) {
-			if (poll.room === room && poll.open) socket.emit('poll:new', poll);
+			if (poll.room === room && poll.open) {
+				socket.emit('poll:new', poll);
+				socket.emit('poll:results', { pollId: poll.id, results: getResults(poll) });
+			}
 		}
 	});
 
@@ -80,6 +95,10 @@ io.on('connection', (socket) => {
 
 		votes.push({ pollId: poll.id, pseudo: participant.pseudo, choice });
 		ack({ ok: true });
+
+		const data = { pollId: poll.id, results: getResults(poll) };
+		io.to(poll.room).emit('poll:results', data);
+		admin.emit('poll:results', data);
 	});
 
 	socket.on('disconnect', () => {
@@ -120,5 +139,6 @@ admin.on('connection', (socket) => {
 		polls.push(poll);
 		ack({ ok: true });
 		io.to(room).emit('poll:new', poll);
+		admin.emit('poll:new', poll);
 	});
 });
