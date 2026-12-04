@@ -59,6 +59,10 @@ io.on('connection', (socket) => {
 		socket.join(room);
 		participant.room = room;
 		sendMembers(room);
+
+		for (const poll of polls) {
+			if (poll.room === room && poll.open) socket.emit('poll:new', poll);
+		}
 	});
 
 	socket.on('disconnect', () => {
@@ -98,5 +102,6 @@ admin.on('connection', (socket) => {
 		const poll: Poll = { id: polls.length + 1, room, question, choices, open: true };
 		polls.push(poll);
 		ack({ ok: true });
+		io.to(room).emit('poll:new', poll);
 	});
 });
