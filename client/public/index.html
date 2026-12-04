@@ -7,14 +7,37 @@
 	</head>
 	<body>
 		<h1>Cours WebSocket</h1>
+
+		<form id="login">
+			<input id="pseudo" placeholder="Pseudo" />
+			<button type="submit">Se connecter</button>
+		</form>
+		<p id="error"></p>
 	</body>
 
+	<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 	<script src="http://localhost:3001/socket.io/socket.io.js"></script>
 
 	<script>
-		const socket = io('http://localhost:3001');
-		socket.on('connect', () => {
-			console.log('Connecté :', socket.id);
+		let socket;
+
+		$('#login').submit((e) => {
+			e.preventDefault();
+			const pseudo = $('#pseudo').val();
+
+			socket = io('http://localhost:3001', {
+				auth: { pseudo },
+			});
+
+			socket.on('connect', () => {
+				$('#error').text('');
+				$('#login').hide();
+				console.log('Connecté :', socket.id);
+			});
+
+			socket.on('connect_error', (err) => {
+				$('#error').text(err.message);
+			});
 		});
 	</script>
 </html>
