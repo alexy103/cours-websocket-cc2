@@ -141,4 +141,14 @@ admin.on('connection', (socket) => {
 		io.to(room).emit('poll:new', poll);
 		admin.emit('poll:new', poll);
 	});
+
+	socket.on('poll:close', (pollId: number) => {
+		const poll = polls.find((poll) => poll.id === pollId);
+		if (!poll || !poll.open) return;
+
+		poll.open = false;
+		const data = { pollId: poll.id, results: getResults(poll) };
+		io.to(poll.room).emit('poll:closed', data);
+		admin.emit('poll:closed', data);
+	});
 });

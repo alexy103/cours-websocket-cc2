@@ -59,8 +59,12 @@
 					`<div id="poll-${poll.id}">
 						<h3>${poll.room} : ${poll.question}</h3>
 						<ul class="results">${poll.choices.map((choice) => `<li>${choice} : 0</li>`).join('')}</ul>
+						<button class="close">Clore le sondage</button>
 					</div>`,
 				);
+				$(`#poll-${poll.id} .close`).click(() => {
+					adminSocket.emit('poll:close', poll.id);
+				});
 			});
 
 			adminSocket.on('poll:results', ({ pollId, results }) => {
@@ -69,6 +73,15 @@
 						.map(([choice, n]) => `<li>${choice} : ${n}</li>`)
 						.join(''),
 				);
+			});
+
+			adminSocket.on('poll:closed', ({ pollId, results }) => {
+				$(`#poll-${pollId} .results`).html(
+					Object.entries(results)
+						.map(([choice, n]) => `<li>${choice} : ${n}</li>`)
+						.join(''),
+				);
+				$(`#poll-${pollId} .close`).replaceWith('<p>Sondage clos</p>');
 			});
 		});
 

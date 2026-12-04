@@ -79,6 +79,16 @@
 				);
 			});
 
+			socket.on('poll:closed', ({ pollId, results }) => {
+				$('#results').html(
+					Object.entries(results)
+						.map(([choice, n]) => `<li>${choice} : ${n}</li>`)
+						.join(''),
+				);
+				$('#poll button').remove();
+				$('#message').text('Sondage clos');
+			});
+
 			socket.on('room:members', (members) => {
 				$('#members').html(members.map((member) => `<li>${member}</li>`).join(''));
 			});
