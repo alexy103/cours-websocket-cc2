@@ -13,6 +13,10 @@
 			<button type="submit">Se connecter</button>
 		</form>
 		<p id="error"></p>
+
+		<div id="rooms"></div>
+
+		<h2>Salle : <span id="room"></span></h2>
 	</body>
 
 	<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
@@ -37,6 +41,15 @@
 
 			socket.on('connect_error', (err) => {
 				$('#error').text(err.message);
+			});
+
+			socket.on('room:list', (rooms) => {
+				$('#rooms').html(rooms.map((room) => `<button data-room="${room}">${room}</button>`).join(''));
+				$('#rooms button').click((e) => {
+					const room = $(e.target).data('room');
+					socket.emit('room:join', room);
+					$('#room').text(room);
+				});
 			});
 		});
 	</script>

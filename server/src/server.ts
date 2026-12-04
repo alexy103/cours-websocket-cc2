@@ -10,6 +10,8 @@ app.use(express.json());
 const PORT = Number(process.env.PORT) || 3001;
 export const server = app.listen(PORT, () => console.log(`http://localhost:${PORT}`));
 
+const ROOMS = ['Salle 1', 'Salle 2', 'Salle 3'];
+
 const participants = new Map<string, Participant>();
 
 const io = new Server(server, {
@@ -30,9 +32,19 @@ io.use((socket, next) => {
 });
 
 io.on('connection', (socket) => {
+	console.log('Connecté :', socket.id);
+
 	const participant: Participant = { pseudo: socket.handshake.auth.pseudo, room: null };
 	participants.set(socket.id, participant);
-	console.log('Connecté :', participant.pseudo);
+
+	socket.emit('room:list', ROOMS);
+
+	socket.on('room:join', (room: string) => {
+		if (!ROOMS.includes(room)) return;
+		if (participant.room) socket.leave(participant.room);
+		socket.join(room);
+		participant.room = room;
+	});
 
 	socket.on('disconnect', () => {
 		participants.delete(socket.id);
