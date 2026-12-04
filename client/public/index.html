@@ -20,6 +20,7 @@
 		<ul id="members"></ul>
 
 		<div id="poll"></div>
+		<p id="message"></p>
 	</body>
 
 	<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
@@ -53,14 +54,18 @@
 					socket.emit('room:join', room);
 					$('#room').text(room);
 					$('#poll').html('');
+					$('#message').text('');
 				});
 			});
 
 			socket.on('poll:new', (poll) => {
-				$('#poll').html(
-					`<h3>${poll.question}</h3>` +
-						poll.choices.map((choice) => `<button data-choice="${choice}">${choice}</button>`).join(''),
-				);
+				$('#poll').html(`<h3>${poll.question}</h3>` + poll.choices.map((choice) => `<button data-choice="${choice}">${choice}</button>`).join(''));
+				$('#poll button').click((e) => {
+					const choice = $(e.target).attr('data-choice');
+					socket.emit('poll:vote', { pollId: poll.id, choice }, (response) => {
+						$('#message').text(response.ok ? 'A voté !' : response.reason);
+					});
+				});
 			});
 
 			socket.on('room:members', (members) => {

@@ -1,7 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import { Server } from 'socket.io';
-import type { Participant, Poll } from './types.js';
+import type { Participant, Poll, Vote } from './types.js';
 
 const app = express();
 app.use(cors());
@@ -14,6 +14,7 @@ const ROOMS = ['Salle 1', 'Salle 2', 'Salle 3'];
 
 const participants = new Map<string, Participant>();
 const polls: Poll[] = [];
+const votes: Vote[] = [];
 
 function sendMembers(room: string) {
 	const members: string[] = [];
@@ -63,6 +64,22 @@ io.on('connection', (socket) => {
 		for (const poll of polls) {
 			if (poll.room === room && poll.open) socket.emit('poll:new', poll);
 		}
+	});
+
+	socket.on('poll:vote', ({ pollId, choice }: { pollId: number; choice: string }, ack: (response: { ok: boolean; reason?: string }) => void) => {
+		const poll = polls.find((poll) => poll.id === pollId);
+		if (!poll) return ack({ ok: false, reason: 'Sondage inconnu' });
+		if (!poll.open) return ack({ ok: false, reason: 'Sondage clos' });
+		if (!poll.choices.includes(choice)) return ack({ ok: false, reason: 'Choix inconnu' });
+		if (participant.room !== poll.room) return ack({ ok: false, reason: "Vous n'êtes pas dans la salle" });
+		for (const vote of votes) {
+			if (vote.pollId === poll.id && vote.pseudo === participant.pseudo) {
+				return ack({ ok: false, reason: 'Vous avez déjà voté' });
+			}
+		}
+
+		votes.push({ pollId: poll.id, pseudo: participant.pseudo, choice });
+		ack({ ok: true });
 	});
 
 	socket.on('disconnect', () => {
