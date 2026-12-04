@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Animateur</title>
+	</head>
+	<body>
+		<h1>Espace animateur</h1>
+
+		<form id="login">
+			<input id="token" type="password" placeholder="Token" />
+			<button type="submit">Se connecter</button>
+		</form>
+		<p id="error"></p>
+	</body>
+
+	<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+	<script src="http://localhost:3001/socket.io/socket.io.js"></script>
+
+	<script>
+		let adminSocket;
+
+		$('#login').submit((e) => {
+			e.preventDefault();
+			const token = $('#token').val();
+
+			adminSocket = io('http://localhost:3001/admin', {
+				auth: { token },
+			});
+
+			adminSocket.on('connect', () => {
+				$('#error').text('');
+				$('#login').hide();
+				console.log('Connecté :', adminSocket.id);
+			});
+
+			adminSocket.on('connect_error', (err) => {
+				$('#error').text(err.message);
+			});
+		});
+	</script>
+</html>

@@ -66,3 +66,17 @@ io.on('connection', (socket) => {
 		console.log('Parti :', participant.pseudo);
 	});
 });
+
+const admin = io.of('/admin');
+
+admin.use((socket, next) => {
+	const token = socket.handshake.auth.token;
+	if (!token || token !== process.env.ADMIN_TOKEN) {
+		return next(new Error('Unauthorized'));
+	}
+	next();
+});
+
+admin.on('connection', (socket) => {
+	console.log('Animateur connecté :', socket.id);
+});
