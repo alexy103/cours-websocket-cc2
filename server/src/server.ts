@@ -14,6 +14,14 @@ const ROOMS = ['Salle 1', 'Salle 2', 'Salle 3'];
 
 const participants = new Map<string, Participant>();
 
+function sendMembers(room: string) {
+	const members: string[] = [];
+	for (const [_, participant] of participants) {
+		if (participant.room === room) members.push(participant.pseudo);
+	}
+	io.to(room).emit('room:members', members);
+}
+
 const io = new Server(server, {
 	cors: { origin: '*' },
 });
@@ -41,13 +49,20 @@ io.on('connection', (socket) => {
 
 	socket.on('room:join', (room: string) => {
 		if (!ROOMS.includes(room)) return;
-		if (participant.room) socket.leave(participant.room);
+		if (participant.room) {
+			const oldRoom = participant.room;
+			socket.leave(oldRoom);
+			participant.room = null;
+			sendMembers(oldRoom);
+		}
 		socket.join(room);
 		participant.room = room;
+		sendMembers(room);
 	});
 
 	socket.on('disconnect', () => {
 		participants.delete(socket.id);
+		if (participant.room) sendMembers(participant.room);
 		console.log('Parti :', participant.pseudo);
 	});
 });
