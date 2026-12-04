@@ -1,7 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import { Server } from 'socket.io';
-import type { Participant } from './types.js';
+import type { Participant, Poll } from './types.js';
 
 const app = express();
 app.use(cors());
@@ -13,6 +13,7 @@ export const server = app.listen(PORT, () => console.log(`http://localhost:${POR
 const ROOMS = ['Salle 1', 'Salle 2', 'Salle 3'];
 
 const participants = new Map<string, Participant>();
+const polls: Poll[] = [];
 
 function sendMembers(room: string) {
 	const members: string[] = [];
@@ -79,4 +80,23 @@ admin.use((socket, next) => {
 
 admin.on('connection', (socket) => {
 	console.log('Animateur connecté :', socket.id);
+
+	socket.emit('room:list', ROOMS);
+
+	socket.on('poll:open', ({ room, question, choices }: { room: string; question: string; choices: string[] }, ack: (response: { ok: boolean; reason?: string }) => void) => {
+		if (!ROOMS.includes(room)) return ack({ ok: false, reason: 'Salle inconnue' });
+		if (!question || question.trim() === '') return ack({ ok: false, reason: 'Question vide' });
+		if (choices.length < 2 || choices.length > 4) {
+			return ack({ ok: false, reason: 'Il faut entre 2 et 4 choix' });
+		}
+		for (const poll of polls) {
+			if (poll.room === room && poll.open) {
+				return ack({ ok: false, reason: 'Un sondage est déjà ouvert dans cette salle' });
+			}
+		}
+
+		const poll: Poll = { id: polls.length + 1, room, question, choices, open: true };
+		polls.push(poll);
+		ack({ ok: true });
+	});
 });

@@ -13,6 +13,14 @@
 			<button type="submit">Se connecter</button>
 		</form>
 		<p id="error"></p>
+
+		<form id="poll" style="display: none">
+			<select id="room"></select>
+			<input id="question" placeholder="Question" />
+			<input id="choices" placeholder="Choix (séparés par des virgules)" />
+			<button type="submit">Ouvrir le sondage</button>
+		</form>
+		<p id="message"></p>
 	</body>
 
 	<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
@@ -32,11 +40,31 @@
 			adminSocket.on('connect', () => {
 				$('#error').text('');
 				$('#login').hide();
+				$('#poll').show();
 				console.log('Connecté :', adminSocket.id);
 			});
 
 			adminSocket.on('connect_error', (err) => {
 				$('#error').text(err.message);
+			});
+
+			adminSocket.on('room:list', (rooms) => {
+				$('#room').html(rooms.map((room) => `<option>${room}</option>`).join(''));
+			});
+		});
+
+		$('#poll').submit((e) => {
+			e.preventDefault();
+			const room = $('#room').val();
+			const question = $('#question').val();
+			const choices = $('#choices')
+				.val()
+				.split(',')
+				.map((choice) => choice.trim())
+				.filter((choice) => choice !== '');
+
+			adminSocket.emit('poll:open', { room, question, choices }, (response) => {
+				$('#message').text(response.ok ? 'Sondage ouvert' : response.reason);
 			});
 		});
 	</script>
